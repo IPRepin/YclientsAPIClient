@@ -1,0 +1,17 @@
+[project]
+name = "yclientsapiclient"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "aiosqlite>=0.21.0",
+    "fastapi>=0.120.3",
+    "httpx>=0.28.1",
+    "load-dotenv>=0.1.0",
+    "pandas>=2.3.3",
+    "pydantic>=2.12.3",
+    "pydantic-settings>=2.11.0",
+    "sqlalchemy>=2.0.44",
+    "ujson>=5.11.0",
+    "yclients-api>=0.0.7",
+]
