@@ -1,16 +1,8 @@
-import asyncio
-
-from yclients import YClientsAPI
-
-from src.config.config import settings as cfg
 from src.database.connect_db import init_db
+from src.webhooks.app_api import register_app
 
-api = YClientsAPI(
-    token=cfg.YCLIENTS_PARTNER_TOKEN,
-    company_id=cfg.YCLIENTS_COMPANY_ID,
-    form_id=cfg.FORM_ID,
-)
+app = register_app()
 
-
-async def main():
-    asyncio.run(init_db())
+@app.on_event("startup")
+async def startup():
+    await init_db()

@@ -4,7 +4,7 @@ from typing import Optional, List
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.models import Booking
+from src.database.models import Booking, User
 
 
 class BookingRepository:

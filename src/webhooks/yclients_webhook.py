@@ -1,4 +1,3 @@
-# src/webhooks/yclients_webhook.py
 import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -7,18 +6,24 @@ from typing import Optional
 from fastapi import APIRouter, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import IntegrityError
+from src.service.yclients_wrapper import YClientsAPI
 
 from src.database.models import User, Booking
-from src.database.db import AsyncSessionFactory
+from src.database.connect_db import AsyncSessionFactory
 from src.config.config import settings
-from src.services.yclients import get_or_create_user_token  # реализуем ниже
 
+from src.webhooks.utils import _normalize_phone
+
+api = YClientsAPI(
+    token=settings.YCLIENTS_PARTNER_TOKEN,
+    company_id=settings.YCLIENTS_COMPANY_ID,
+    form_id=settings.FORM_ID,
+)
 logger = logging.getLogger(__name__)
-router = APIRouter()
+webhook_router = APIRouter()
 
 
-@router.post("/webhook/yclients", status_code=status.HTTP_200_OK)
+@webhook_router.post("/webhook/yclients", status_code=status.HTTP_200_OK)
 async def yclients_webhook(request: Request):
     """
     Обрабатывает вебхуки от YClients: record_created, record_changed, record_deleted.
@@ -65,8 +70,6 @@ async def yclients_webhook(request: Request):
     return {"status": "ok"}
 
 
-# src/webhooks/yclients_webhook.py (продолжение)
-
 async def _process_booking_event(
     session: AsyncSession,
     event_type: str,
@@ -80,11 +83,6 @@ async def _process_booking_event(
 
     # Получаем данные записи через YClients API
     def fetch_booking_sync():
-        api = YClientsAPI(
-            token=settings.YCLIENTS_PARTNER_TOKEN,
-            company_id=settings.YCLIENTS_COMPANY_ID,
-            form_id=987654321,  # ← ваш реальный form_id
-        )
         api.update_user_token(user_token)
         return api.get_record(record_id)
 
@@ -111,7 +109,8 @@ async def _process_booking_event(
     else:
         visit_dt = datetime.fromisoformat(raw_datetime.replace("Z", "+00:00"))
 
-    visit_dt = visit_dt.astimezone(settings.TIMEZONE).replace(tzinfo=None)  # naive в локальном TZ
+    local_tz = ZoneInfo(settings.TIMEZONE)
+    visit_dt = visit_dt.astimezone(local_tz).replace(tzinfo=None)
 
     # Находим или создаём пользователя
     user: Optional[User] = None
@@ -160,4 +159,3 @@ async def _process_booking_event(
             reminder_sent=False,
         )
         session.add(new_booking)
-        
